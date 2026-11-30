@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b5b46">
-<meta name="description" content="ارفع صورة جدول الأسماء والأرقام، وطلّع زر واتساب لكل شخص برسالة جاهزة. القراءة على جهازك.">
-<title>دعوات واتساب من صورة جدول</title>
+<meta name="description" content="الصق الأسماء والأرقام من إكسل، وطلّع زر واتساب لكل شخص برسالة جاهزة. كل حاجة على جهازك.">
+<title>دعوات واتساب من جدول</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--g:#0b5b46;--g2:#12805f;--wa:#1fa855;--wa2:#178f47;--bg:#f2f5f3;--ink:#14231c;--mut:#6b7a72;--line:#e3e9e5;--card:#fff;--warn:#a8620a;--warnbg:#fff4e0;--err:#b3261e}
@@ -108,7 +108,8 @@ textarea.inp{min-height:150px;line-height:1.7;font-size:14px;resize:vertical}
 .ph{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
 .ph button{background:#eef4f1;border:1px solid #d9e7e0;border-radius:9px;padding:6px 9px;font-size:11.5px;color:var(--g);font-weight:600;direction:ltr}
 .preview{background:#f7faf8;border:1px solid #e3ece7;border-radius:13px;padding:11px 12px;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:#2d3b34;max-height:190px;overflow:auto}
-.drop{border:2px dashed #cfe0d7;border-radius:18px;background:#fbfdfc;padding:22px 14px;text-align:center;margin-bottom:10px}
+.drop{border:2px dashed #cfe0d7;border-radius:18px;background:#fbfdfc;padding:22px 14px;text-align:center;margin-bottom:10px;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--g2);background:#e9f5ee}
 .drop .cam{width:60px;height:60px;border-radius:50%;background:#e6f2ec;color:var(--g);display:grid;place-items:center;margin:0 auto}
 .drop p{margin:8px 0 12px;font-size:13px;color:var(--mut);line-height:1.6}
 .drop .row2{margin-top:0}
@@ -186,7 +187,7 @@ textarea.inp{min-height:150px;line-height:1.7;font-size:14px;resize:vertical}
 
 <div class="bottom">
   <div class="inner">
-    <button class="main" id="btnUpload"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> إضافة من صورة</button>
+    <button class="main" id="btnUpload"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9.5 10v10M15 10v10"/></svg> إضافة الأسماء</button>
     <button id="btnData"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg> بيانات الرسالة</button>
   </div>
 </div>
@@ -208,6 +209,16 @@ textarea.inp{min-height:150px;line-height:1.7;font-size:14px;resize:vertical}
     <div class="sh-h"><h3>صورة الجدول</h3><button class="x" data-close>✕</button></div>
     <div class="sh-b" id="upBody"></div>
     <div class="sh-f" id="upFoot" hidden><button class="plain" data-close>إلغاء</button></div>
+  </div>
+</div>
+
+<!-- شيت إضافة الأسماء (لصق / ملف / صورة) -->
+<div class="sheet" id="shImp">
+  <div class="bg" data-close></div>
+  <div class="panel">
+    <div class="sh-h"><h3 id="impTitle">إضافة الأسماء</h3><button class="x" data-close>✕</button></div>
+    <div class="sh-b" id="impBody"></div>
+    <div class="sh-f" id="impFoot" hidden></div>
   </div>
 </div>
 
@@ -242,6 +253,8 @@ textarea.inp{min-height:150px;line-height:1.7;font-size:14px;resize:vertical}
   <div class="list">
     <button id="mExport">⬇️ تصدير نسخة من البيانات</button>
     <button id="mImport">⬆️ استيراد نسخة</button>
+    <button id="mKeep">💾 حفظ قائمة الأسماء على الجهاز: لا</button>
+    <button id="mClearList">🧹 مسح قائمة الأسماء</button>
     <button id="mHelp">❓ إزاي بتشتغل</button>
     <button class="red" id="mReset">🗑 مسح كل حاجة</button>
   </div>
@@ -264,20 +277,33 @@ var WA='<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M12
 function defState(){
   return {fields:{place:'',floor:'',event:'',date:'',time:'',link:'',cc:'20'},
     tpls:[{id:'exam',name:'دعوة امتحان',body:EXAM_BODY},{id:'meet',name:'دعوة اجتماع',body:MEET_BODY}],
-    active:'exam',people:[],done:{}};
+    active:'exam',people:[],done:{},keepList:false};
 }
 var S=(function(){
+  var d=defState();
   try{var r=JSON.parse(localStorage.getItem(LS)||'null');
-    if(r&&r.people&&r.tpls&&r.fields){
-      if(!r.done)r.done={};
-      if(!r.fields.cc)r.fields.cc='20';
-      if(!r.tpls.some(function(t){return t.id===r.active}))r.active=r.tpls[0].id;
-      return r;
+    if(r&&r.tpls&&r.fields){
+      d.fields=r.fields; d.tpls=r.tpls; d.active=r.active;
+      if(!d.fields.cc)d.fields.cc='20';
+      if(!d.tpls.some(function(t){return t.id===d.active}))d.active=d.tpls[0].id;
+      /* قوائم اتحفظت قبل وجود اختيار الحفظ تفضل محفوظة */
+      if(r.keepList||(r.keepList==null&&r.people&&r.people.length)){
+        d.keepList=true;
+        d.people=r.people||[];
+        d.done=r.done||{};
+      }
+      return d;
     }
   }catch(e){}
-  return defState();
+  return d;
 })();
-function save(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
+function save(){
+  try{
+    var o={fields:S.fields,tpls:S.tpls,active:S.active,keepList:!!S.keepList};
+    if(S.keepList){o.people=S.people;o.done=S.done||{};}
+    localStorage.setItem(LS,JSON.stringify(o));
+  }catch(e){}
+}
 function uid(){return 'p'+Math.random().toString(36).slice(2,9);}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -330,22 +356,22 @@ function render(){
     $('sub').textContent=activeTpl().name+' · '+total+' شخص';
   }else{
     $('stat').hidden=true; $('barw').hidden=true; $('tools').hidden=true;
-    $('sub').textContent='من صورة جدول لرسالة جاهزة لكل شخص';
+    $('sub').textContent='الصق من إكسل وابعت لكل واحد رسالته';
   }
   Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(b){b.classList.toggle('on',b.dataset.v===view);});
   $('m').innerHTML= total? listHTML() : emptyHTML();
 }
 function emptyHTML(){
   return '<div class="hero">'+
-    '<div class="cam"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>'+
-    '<h2>صوّر جدول الأسماء والأرقام</h2>'+
-    '<p>هنقرأ الجدول على جهازك ونطلع لكل شخص زر واتساب برسالة جاهزة باسمه. الصورة مش بتترفع لأي سيرفر ومش بتتخزن.</p>'+
-    '<button class="primary" data-act="upload">ارفع صورة الجدول</button>'+
-    '<div class="row2"><button class="ghost" data-act="addperson">＋ ضيف شخص</button><button class="ghost" data-act="data">بيانات الرسالة</button></div>'+
+    '<div class="cam"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9.5 10v10M15 10v10"/></svg></div>'+
+    '<h2>أضف الأسماء والأرقام</h2>'+
+    '<p>الصق الأسماء والأرقام من الإكسل أو ارفع الملف، وهنطلع لكل شخص زر واتساب برسالة جاهزة باسمه. كل حاجة بتشتغل على جهازك.</p>'+
+    '<button class="primary" data-act="import">الصق من إكسل أو ارفع ملف</button>'+
+    '<div class="row2"><button class="ghost" data-act="upload">من صورة (أقل دقة)</button><button class="ghost" data-act="data">بيانات الرسالة</button></div>'+
     '</div>'+
     '<div class="steps">'+
       '<div class="step"><b>١</b><div>اكتب بيانات الرسالة<span>المكان، الطابق، اسم الامتحان، التاريخ، لينك الجروب</span></div></div>'+
-      '<div class="step"><b>٢</b><div>ارفع صورة الجدول<span>أو ضيف الأسماء والأرقام بنفسك</span></div></div>'+
+      '<div class="step"><b>٢</b><div>أضف الأسماء والأرقام<span>الصق من إكسل أو ارفع ملف Excel/CSV، أو صورة كحل أخير</span></div></div>'+
       '<div class="step"><b>٣</b><div>راجع وابعت<span>لكل شخص زر واتساب برسالته، والعلامة بتتحفظ</span></div></div>'+
     '</div>';
 }
@@ -427,7 +453,7 @@ function renderData(){
       '<div class="field"><label>شكل الرسالة</label><div class="preview" id="tplPrev"></div></div>'+
       (S.tpls.length>1?'<button class="ghost" id="tplDel" style="width:100%;color:#b3261e;border-color:#f6d4d2">حذف القالب</button>':'')+
     '</div>'+
-    '<div class="privacy">كل حاجة بتتخزن على جهازك بس (متصفحك). مفيش سيرفر بيشوف بياناتك.</div>';
+    '<div class="privacy">بيانات الرسالة والقوالب بتتخزن على جهازك بس. قائمة الأسماء مش بتتحفظ إلا لو فعّلت "حفظ القائمة" من القايمة ☰، وتقدر تمسحها في أي وقت. مفيش سيرفر بيشوف أي حاجة.</div>';
   updatePrev();
   $('dataBody').querySelectorAll('[data-f]').forEach(function(el){
     el.addEventListener('input',function(){S.fields[el.dataset.f]=el.value;save();updatePrev();});
@@ -486,7 +512,7 @@ function renderUp(){
   $('upBody').innerHTML=
     '<div class="drop" id="drop">'+
       '<div class="cam"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>'+
-      '<p>اختار صورة الجدول من المعرض أو صوّره. يفضل صورة واضحة والخط مقروء.</p>'+
+      '<p>اختار صورة الجدول من المعرض، صوّره، أو اسحب الصورة وارميها هنا. يفضل صورة واضحة والخط مقروء.</p>'+
       '<div class="row2">'+
         '<button class="primary" id="pick">من المعرض</button>'+
         '<button class="ghost" id="shoot">صوّر</button>'+
@@ -495,8 +521,9 @@ function renderUp(){
       '<input type="file" id="fCam" accept="image/*" capture="environment" hidden>'+
     '</div>'+
     '<div class="note">الصورة بتتقري على جهازك. مش بتترفع لأي سيرفر ومش بتتخزن. أول مرة بس ممكن تاخد شوية وقت عشان بنزّل أداة القراءة.</div>'+
-    '<div class="note">مفيش صورة؟ <b data-act="addperson" style="color:#0b5b46;text-decoration:underline">ضيف الأسماء والأرقام يدوي</b>.</div>';
+    '<div class="note">قراءة الصورة ممكن تغلط في الأسماء العربية. الأدق: <b data-act="import" style="color:#0b5b46;text-decoration:underline">الصق من إكسل</b> أو <b data-act="addperson" style="color:#0b5b46;text-decoration:underline">ضيف يدوي</b>.</div>';
   $('upFoot').hidden=true;
+  bindDrop($('drop'));
   $('pick').onclick=function(){$('fGal').click();};
   $('shoot').onclick=function(){$('fCam').click();};
   $('fGal').onchange=function(e){var f=e.target.files&&e.target.files[0];if(f)startOCR(f);};
@@ -516,16 +543,13 @@ function startOCR(file){
   progressUI('بجهز الصورة…',8,url);
   var t0=Date.now();
   prepCanvas(file).then(function(canvas){
-    progressUI('بنزّل أداة القراءة…',20,url);
+    progressUI('بنزّل أداة القراءة…',18,url);
     return loadTesseract().then(function(){
-      progressUI('بقرأ الأرقام…',40,url);
-      return digitsPass(canvas);
-    }).then(function(dd){
-      progressUI('بقرأ الأسماء…',70,url);
-      return arabicPass(canvas).then(function(da){
-        progressUI('برتب البيانات…',92,url);
-        return buildRows(dd,da,canvas.width);
-      });
+      progressUI('بحدد شكل الجدول…',30,url);
+      return structurePass(canvas);
+    }).then(function(st){
+      if(!st)return [];
+      return readCells(canvas,st,function(pct,label){progressUI(label,pct,url);});
     });
   }).then(function(rows){
     OCR_STATE.busy=false;
@@ -649,19 +673,72 @@ function prepCanvas(file){
     return c;
   });
 }
-function digitsPass(canvas){
+/* بنية الجدول: باس واحد بيطلع أماكن الأرقام والتواريخ، ومنهم الأعمدة والصفوف */
+var TESS_BEST='https://tessdata.projectnaptha.com/4.0.0_best';
+function structurePass(canvas){
   return Tesseract.createWorker('eng',1,{logger:function(){}}).then(function(w){
-    return w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:'0123456789٠١٢٣٤٥٦٧٨٩'})
+    return w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:'0123456789٠١٢٣٤٥٦٧٨٩:/.-'})
       .then(function(){return w.recognize(canvas,{},{blocks:true});})
       .then(function(r){return w.terminate().then(function(){return r.data;});});
+  }).then(function(data){
+    var toks=[],dates=[];
+    walkWords(data,function(w){
+      var d=onlyDigits(w.text);
+      if(d&&phoneFromWord(d).length)toks.push({x0:w.bbox.x0,x1:w.bbox.x1,y:(w.bbox.y0+w.bbox.y1)/2});
+      if(/20\d\d[-\/.]\d\d/.test(w.text||''))dates.push({x0:w.bbox.x0,x1:w.bbox.x1});
+    });
+    if(!toks.length)return null;
+    /* صفوف: تجمع مراكز الأرقام رأسيًا */
+    toks.sort(function(a,b){return a.y-b.y;});
+    var gaps=[];
+    for(var i=1;i<toks.length;i++){var g=toks[i].y-toks[i-1].y;if(g>6)gaps.push(g);}
+    gaps.sort(function(a,b){return a-b;});
+    var medGap=gaps.length?gaps[Math.floor(gaps.length/2)]:40;
+    var rowTol=Math.max(14,medGap*0.62);
+    var clusters=[],cur=[toks[0]];
+    for(var j=1;j<toks.length;j++){
+      if(toks[j].y-toks[j-1].y>rowTol){clusters.push(cur);cur=[toks[j]];}
+      else cur.push(toks[j]);
+    }
+    clusters.push(cur);
+    var centers=clusters.map(function(cl){return cl.map(function(t){return t.y;}).reduce(function(a,b){return a+b;},0)/cl.length;});
+    var rows=centers.map(function(c,i){
+      var top=i===0?c-medGap/2:(centers[i-1]+c)/2;
+      var bot=i===centers.length-1?c+medGap/2:(c+centers[i+1])/2;
+      return {y0:Math.max(0,Math.round(top)),y1:Math.min(canvas.height,Math.round(bot))};
+    });
+    /* أعمدة: عمود الرقم من التوكنز، عمود التاريخ، وخطوط الجدول لو موجودة */
+    var phX0=Math.min.apply(null,toks.map(function(t){return t.x0;}));
+    var phX1=Math.max.apply(null,toks.map(function(t){return t.x1;}));
+    var dX1=dates.length?Math.max.apply(null,dates.map(function(t){return t.x1;})):0;
+    var gl=findVLines(canvas);
+    var phone={x0:Math.max(0,phX0-10),x1:Math.min(canvas.width,phX1+10)};
+    var area={x0:dX1+4,x1:phone.x0-4};
+    if(area.x1-area.x0<60)area={x0:0,x1:phone.x0-4};
+    var splitX=0;
+    var mid=gl.filter(function(x){return x>area.x0+30&&x<area.x1-30;});
+    if(mid.length){
+      var target=(area.x0+area.x1)/2;
+      splitX=mid.reduce(function(best,x){return Math.abs(x-target)<Math.abs(best-target)?x:best;},mid[0]);
+    }
+    if(!splitX)splitX=Math.round((area.x0+area.x1)/2);
+    return {rows:rows,phone:phone,colL:{x0:area.x0,x1:splitX},colR:{x0:splitX,x1:area.x1}};
   });
 }
-function arabicPass(canvas){
-  return Tesseract.createWorker('ara',1,{logger:function(){}}).then(function(w){
-    return w.setParameters({tessedit_pageseg_mode:'6'})
-      .then(function(){return w.recognize(canvas,{},{blocks:true});})
-      .then(function(r){return w.terminate().then(function(){return r.data;});});
-  });
+/* خطوط الجدول الرأسية: عمود غامق بيمتد لنسبة كبيرة من الطول */
+function findVLines(canvas){
+  var W=canvas.width,H=canvas.height;
+  var id=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;
+  var step=3, sampled=Math.ceil(H/step), thr=sampled*0.4;
+  var lines=[],inL=false,s=0;
+  for(var x=0;x<W;x++){
+    var n=0;
+    for(var y=0;y<H;y+=step){if(id[(y*W+x)*4]<150)n++;}
+    if(n>thr&&!inL){inL=true;s=x;}
+    else if(n<=thr&&inL){inL=false;lines.push(Math.round((s+x-1)/2));}
+  }
+  if(inL)lines.push(Math.round((s+W-1)/2));
+  return lines;
 }
 function walkWords(data,fn){
   var bs=(data&&data.blocks)||[];
@@ -689,85 +766,419 @@ function phoneFromWord(d){
   if(m)return [m[1]];
   return [];
 }
-function buildRows(dd,da,W){
-  var toks=[];
-  walkWords(dd,function(w){
-    var d=onlyDigits(w.text);
-    if(!d)return;
-    phoneFromWord(d).forEach(function(p){
-      toks.push({d:p,x:w.bbox.x0,y:(w.bbox.y0+w.bbox.y1)/2});
-    });
-  });
-  if(!toks.length)return [];
-  toks.sort(function(a,b){return a.y-b.y;});
-  var gaps=[];
-  for(var i=1;i<toks.length;i++){var g=toks[i].y-toks[i-1].y;if(g>6)gaps.push(g);}
-  gaps.sort(function(a,b){return a-b;});
-  var medGap=gaps.length?gaps[Math.floor(gaps.length/2)]:40;
-  var rowTol=Math.max(14,medGap*0.62);
-  var clusters=[],cur=[toks[0]];
-  for(var j=1;j<toks.length;j++){
-    if(toks[j].y-toks[j-1].y>rowTol){clusters.push(cur);cur=[toks[j]];}
-    else cur.push(toks[j]);
-  }
-  clusters.push(cur);
-  var lines=[];
-  walkWords(da,function(w,l){
-    if(!lines.some(function(x){return x.y0===l.bbox.y0&&x.y1===l.bbox.y1;})){
-      lines.push({y0:l.bbox.y0,y1:l.bbox.y1,words:(l.words||[]).slice()});
-    }
-  });
-  lines.forEach(function(l){
-    l.words=l.words.filter(function(w){
-      var t=w.text||'';
-      return arRatio(t)>=0.6&&!/^[0-9٠-٩\s\-:\/.]+$/.test(t);
-    });
-    l.cy=(l.y0+l.y1)/2;
-  });
-  lines=lines.filter(function(l){return l.words.length>0;});
-  var rows=[];
-  clusters.forEach(function(cl){
-    var ys=cl.map(function(t){return t.y;});
-    var y=ys.reduce(function(a,b){return a+b;},0)/ys.length;
-    var phones=[];
-    cl.forEach(function(t){splitRun(t.d).forEach(function(x){
+/* قراءة كل خلية لوحدها: أدق بكتير من قراءة الصفحة كلها */
+function ocrCell(worker,canvas,x0,y0,x1,y1,psm,whitelist){
+  var w=Math.max(12,Math.round(x1-x0)), h=Math.max(12,Math.round(y1-y0));
+  var sc=Math.max(2,Math.ceil(90/h));
+  var c=document.createElement('canvas');
+  c.width=w*sc;c.height=h*sc;
+  var ctx=c.getContext('2d');
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(canvas,Math.round(x0),Math.round(y0),w,h,0,0,c.width,c.height);
+  var params={tessedit_pageseg_mode:String(psm)};
+  if(whitelist)params.tessedit_char_whitelist=whitelist;
+  return worker.setParameters(params)
+    .then(function(){return worker.recognize(c);})
+    .then(function(r){return {text:String(r.data.text||'').trim(),conf:r.data.confidence||0};});
+}
+function cleanArName(t){
+  return String(t||'').replace(/[^\u0621-\u064A\s]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,6).join(' ');
+}
+function cleanLatName(t){
+  return String(t||'').replace(/[^A-Za-z\s]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,7).join(' ');
+}
+function phonesFromCell(t){
+  var norm=String(t||'').replace(/[٠-٩]/g,function(d){return AR_D[d];});
+  var runs=norm.match(/\d[\d\s\-\.]{5,}\d|\d/g)||[];
+  var phones=[];
+  runs.forEach(function(r){
+    var d=r.replace(/\D/g,'');
+    if(d.length<8)return;
+    splitRun(d).forEach(function(x){
       if(x.charAt(0)==='1'&&x.length===10)x='0'+x;
-      phones.push(x);
-    });});
-    var px=Math.min.apply(null,cl.map(function(t){return t.x;}));
-    var best=null,bd=1e9;
-    lines.forEach(function(l){var d=Math.abs(l.cy-y);if(d<bd){bd=d;best=l;}});
-    var name='';
-    if(best&&bd<Math.max(26,medGap*0.85)){
-      var left=best.words.filter(function(w){return w.bbox.x1<=px+80&&w.bbox.x0>=px-0.34*W;});
-      var right=best.words.filter(function(w){return w.bbox.x0>=px-80&&w.bbox.x1<=px+0.34*W;});
-      var band=left.length>=right.length?left:right;
-      name=band.map(function(w){return w.text;}).join(' ')
-        .replace(/[^\u0621-\u064A\s]/g,' ').replace(/\s+/g,' ').trim();
-      name=name.split(' ').slice(0,6).join(' ');
-    }
-    rows.push({name:name,phones:phones,y:y});
+      if(!phones.some(function(p){return p===x;}))phones.push(x);
+    });
   });
-  rows.sort(function(a,b){return a.y-b.y;});
+  return phones;
+}
+function readRow(engW,araW,canvas,st,rb){
+  var y0=rb.y0+2,y1=rb.y1-2;
+  var jobs=[
+    ocrCell(engW,canvas,st.phone.x0,y0,st.phone.x1,y1,7,'0123456789٠١٢٣٤٥٦٧٨٩ _/+'),
+    st.araSide==='R'
+      ? ocrCell(araW,canvas,st.colR.x0+2,y0,st.colR.x1-2,y1,7,'')
+      : ocrCell(araW,canvas,st.colL.x0+2,y0,st.colL.x1-2,y1,7,''),
+    st.araSide==='R'
+      ? ocrCell(engW,canvas,st.colL.x0+2,y0,st.colL.x1-2,y1,7,'')
+      : ocrCell(engW,canvas,st.colR.x0+2,y0,st.colR.x1-2,y1,7,'')
+  ];
+  return Promise.all(jobs).then(function(rs){
+    return {
+      name:cleanArName(rs[1].text),
+      latin:cleanLatName(rs[2].text),
+      phones:phonesFromCell(rs[0].text),
+      araConf:rs[1].conf,
+      latConf:rs[2].conf
+    };
+  });
+}
+function readCells(canvas,st,onProg){
+  var rows=st.rows,total=rows.length,done=0;
+  var engW,araW,out=[];
+  return Tesseract.createWorker('eng',1,{logger:function(){}}).then(function(w){
+    engW=w;
+    onProg(36,'بجهز قارئ العربي (أول مرة بس)…');
+    return Tesseract.createWorker('ara',1,{langPath:TESS_BEST,logger:function(){}});
+  }).then(function(w2){
+    araW=w2;
+    /* أول صف بنقرا العمودين باللغتين عشان نحدد فين عمود العربي */
+    var rb=rows[0],y0=rb.y0+2,y1=rb.y1-2;
+    return Promise.all([
+      ocrCell(araW,canvas,st.colL.x0+2,y0,st.colL.x1-2,y1,7,''),
+      ocrCell(araW,canvas,st.colR.x0+2,y0,st.colR.x1-2,y1,7,''),
+      ocrCell(engW,canvas,st.colL.x0+2,y0,st.colL.x1-2,y1,7,''),
+      ocrCell(engW,canvas,st.colR.x0+2,y0,st.colR.x1-2,y1,7,'')
+    ]).then(function(pr){
+      var araL=arRatio(pr[0].text),araR=arRatio(pr[1].text);
+      var latL=arRatio(pr[2].text),latR=arRatio(pr[3].text);
+      /* العمود العربي هو اللي نسبة العربي فيه أعلى لما يتقري بقارئ العربي */
+      if(araR===araL){
+        st.araSide=(latR<latL)?'R':'L';
+      }else{
+        st.araSide=araR>araL?'R':'L';
+      }
+      var seq=Promise.resolve();
+      rows.forEach(function(rbi,ri){
+        seq=seq.then(function(){
+          return readRow(engW,araW,canvas,st,rbi).then(function(r){
+            out.push(r);done++;
+            onProg(38+Math.round(56*done/total),'بقرأ صف '+done+' من '+total+'…');
+          });
+        });
+      });
+      return seq;
+    });
+  }).then(function(){
+    return engW.terminate().then(function(){return araW.terminate();}).then(function(){
+      onProg(96,'برتب البيانات…');
+      return out;
+    });
+  });
+}
+
+/* ---------- import: paste / excel / csv ---------- */
+var XLSX_SRC='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+function loadXLSX(){
+  return new Promise(function(res,rej){
+    if(window.XLSX)return res();
+    var s=document.createElement('script');
+    s.src=XLSX_SRC;s.async=true;
+    s.onload=function(){res();};
+    s.onerror=function(){rej(new Error('xlsx'));};
+    document.head.appendChild(s);
+  });
+}
+var impGrid=null, impHead=false, impMap={name:-1,phone:-1,phone2:-1};
+
+function handleDroppedFile(f){
+  if(!f)return;
+  if(/^image\//.test(f.type)){
+    closeAllSheets();renderUp();openSheet($('shUp'));startOCR(f);
+  }else if(/\.(xlsx|xls|csv)$/i.test(f.name)||/csv|spreadsheet|excel/i.test(f.type)){
+    openImport();readImpFile(f);
+  }else{
+    dialog({title:'ملف مش مدعوم',text:'ارمي صورة أو ملف Excel / CSV.',ok:'تمام'});
+  }
+}
+function bindDrop(el){
+  if(!el)return;
+  ['dragenter','dragover'].forEach(function(ev){el.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();el.classList.add('over');});});
+  ['dragleave','drop'].forEach(function(ev){el.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();if(ev==='drop'||e.target===el)el.classList.remove('over');});});
+  el.addEventListener('drop',function(e){
+    var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    handleDroppedFile(f);
+  });
+}
+['dragover','drop'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();});});
+document.addEventListener('drop',function(e){
+  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f)handleDroppedFile(f);
+});
+function openImport(){renderImpHome();openSheet($('shImp'));}
+function renderImpHome(){
+  $('impTitle').textContent='إضافة الأسماء والأرقام';
+  $('impFoot').hidden=true;$('impFoot').innerHTML='';
+  $('impBody').innerHTML=
+    '<div class="drop" id="impDrop" style="margin-bottom:12px">'+
+      '<div class="cam"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>'+
+      '<p style="margin-bottom:0">اسحب ملف <b>Excel / CSV</b> أو <b>صورة</b> الجدول وارميه هنا</p>'+
+    '</div>'+
+    '<div class="sec"><h4>الصق من إكسل أو شيت ✅</h4>'
+      '<div class="note">الطريقة الأدق: ظلّل عمود الأسماء وعمود الأرقام في الإكسل أو جوجل شيت، اعمل نسخ، والصقهم هنا. بيتنقلوا <b>بالحرف</b> من غير أي قراءة صور.</div>'+
+      '<textarea class="inp" id="impPaste" style="min-height:130px" placeholder="الصق هنا…"></textarea>'+
+      '<button class="primary" id="impParse" style="margin-top:10px">كمل</button>'+
+    '</div>'+
+    '<div class="sec"><h4>أو ارفع ملف</h4>'+
+      '<div class="note">ملف Excel (.xlsx) أو CSV. الملف بيتقري على جهازك بس، مش بيترفع لأي سيرفر.</div>'+
+      '<button class="ghost" id="impFile" style="width:100%">اختار ملف Excel / CSV</button>'+
+      '<input type="file" id="impFileInp" accept=".xlsx,.xls,.csv" hidden>'+
+    '</div>'+
+    '<div class="sec"><h4>من صورة <span style="color:#a8620a;font-size:12px;font-weight:400">أقل دقة</span></h4>'+
+      '<div class="note">قراءة الصورة ممكن تغلط في الأسماء العربية، فخليها الحل الأخير وراجع كل اسم قبل الحفظ.</div>'+
+      '<button class="ghost" data-act="upload" style="width:100%">رفع صورة الجدول</button>'+
+    '</div>';
+  bindDrop($('impDrop'));
+  $('impParse').onclick=function(){
+    var g=parseGrid($('impPaste').value);
+    if(!g.length){dialog({title:'مفيش بيانات',text:'الصق الأسماء والأرقام الأول من الإكسل.',ok:'تمام'});return;}
+    openMapping(g);
+  };
+  $('impFile').onclick=function(){$('impFileInp').click();};
+  $('impFileInp').onchange=function(e){
+    var f=e.target.files&&e.target.files[0];
+    e.target.value='';
+    if(f)readImpFile(f);
+  };
+}
+function parseGrid(text){
+  var lines=String(text||'').split(/\r\n|\r|\n/);
+  var rows=lines.filter(function(l){return l.trim()!=='';});
+  if(!rows.length)return [];
+  var nTab=0,nSemi=0,nComma=0;
+  rows.forEach(function(l){if(l.indexOf('\t')>=0)nTab++;if(l.indexOf(';')>=0)nSemi++;if(l.indexOf(',')>=0)nComma++;});
+  var delim=null;
+  if(nTab>=rows.length*0.5)delim='\t';
+  else if(nSemi>=rows.length*0.5)delim=';';
+  else if(nComma>=rows.length*0.5)delim=',';
+  var grid=rows.map(function(l){
+    if(!delim)return [l.trim()];
+    return parseDelimLine(l,delim).map(function(c){return c.trim();});
+  });
+  var maxc=0;grid.forEach(function(r){if(r.length>maxc)maxc=r.length;});
+  grid.forEach(function(r){while(r.length<maxc)r.push('');});
+  if(maxc===1){
+    var split=grid.map(function(r){return splitNamePhone(r[0]);});
+    var ok=split.filter(function(x){return x;}).length;
+    if(ok&&ok>=grid.length*0.6){
+      grid=split.map(function(x){return x||['',''];});
+    }
+  }
+  return grid;
+}
+function parseDelimLine(l,d){
+  var out=[],cur='',q=false;
+  for(var i=0;i<l.length;i++){
+    var c=l.charAt(i);
+    if(q){
+      if(c==='"'){if(l.charAt(i+1)==='"'){cur+='"';i++;}else q=false;}
+      else cur+=c;
+    }else{
+      if(c==='"')q=true;
+      else if(c===d){out.push(cur);cur='';}
+      else cur+=c;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+function splitNamePhone(s){
+  var m=String(s||'').match(/^(.*?)([+\d٠-٩][\d٠-٩\s\-\+\.\(\)]{6,})$/);
+  if(m&&m[1].trim()&&/[A-Za-z\u0600-\u06FF]/.test(m[1]))return [m[1].trim(),m[2].trim()];
+  m=String(s||'').match(/^([+\d٠-٩][\d٠-٩\s\-\+\.\(\)]{6,})\s+(.+)$/);
+  if(m&&/[A-Za-z\u0600-\u06FF]/.test(m[2]))return [m[2].trim(),m[1].trim()];
+  return null;
+}
+function phoneish(s){return onlyDigits(s).length>=8;}
+function alphaish(s){return /[A-Za-z\u0600-\u06FF]/.test(s);}
+function readImpFile(f){
+  var isCsv=/\.csv$/i.test(f.name)||/text\/csv/.test(f.type);
+  if(isCsv){
+    var r=new FileReader();
+    r.onload=function(){
+      var g=parseGrid(String(r.result||''));
+      if(!g.length){dialog({title:'ملف فاضي',text:'ملقيناش بيانات في الملف.',ok:'تمام'});return;}
+      openMapping(g);
+    };
+    r.onerror=function(){dialog({title:'مشكلة',text:'مقدرناش نقرا الملف.',ok:'تمام'});};
+    r.readAsText(f);
+    return;
+  }
+  $('impBody').innerHTML='<div class="prog" style="margin-top:18px"><div><span class="spin"></span>بنقرا الملف…</div></div>';
+  loadXLSX().then(function(){
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var wb=XLSX.read(r.result,{type:'array'});
+        var ws=wb.Sheets[wb.SheetNames[0]];
+        var aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+        var g=aoa.map(function(row){return row.map(function(c){return String(c==null?'':c).trim();});})
+          .filter(function(row){return row.some(function(c){return c!=='';});});
+        if(!g.length){renderImpHome();dialog({title:'ملف فاضي',text:'ملقيناش بيانات في أول شيت في الملف.',ok:'تمام'});return;}
+        openMapping(g);
+      }catch(err){
+        renderImpHome();
+        dialog({title:'ملف مش مقروء',text:'مقدرناش نقرا الملف ده. جرّب تحفظه كـ .xlsx أو .csv.',ok:'تمام'});
+      }
+    };
+    r.onerror=function(){renderImpHome();dialog({title:'مشكلة',text:'مقدرناش نقرا الملف.',ok:'تمام'});};
+    r.readAsArrayBuffer(f);
+  }).catch(function(){
+    renderImpHome();
+    dialog({title:'محتاج نت',text:'أول مرة بنحمّل فيها قارئ ملفات الإكسل محتاجين نت. بعدها بيشتغل من الكاش.',ok:'تمام'});
+  });
+}
+function colStats(g){
+  var maxc=0;g.forEach(function(r){if(r.length>maxc)maxc=r.length;});
+  var stats=[];
+  for(var c=0;c<maxc;c++){
+    var ph=0,al=0,n=0;
+    g.forEach(function(r){
+      var v=(r[c]||'').trim();if(!v)return;
+      n++;
+      if(phoneish(v))ph++;
+      if(alphaish(v))al++;
+    });
+    stats.push({ph:ph,al:al,n:n});
+  }
+  return stats;
+}
+function openMapping(g){
+  impGrid=g;
+  var stats=colStats(g);
+  var phoneCol=-1,phoneScore=0,nameCol=-1,nameScore=0;
+  stats.forEach(function(s,i){
+    if(s.n&&s.ph>=Math.max(1,Math.floor(s.n*0.5))&&s.ph>phoneScore){phoneScore=s.ph;phoneCol=i;}
+  });
+  stats.forEach(function(s,i){
+    if(i===phoneCol)return;
+    if(s.n&&s.al>=Math.max(1,Math.floor(s.n*0.5))&&s.al>nameScore){nameScore=s.al;nameCol=i;}
+  });
+  var phone2=-1;
+  stats.forEach(function(s,i){
+    if(i===phoneCol||i===nameCol)return;
+    if(s.n&&s.ph>=Math.max(1,Math.floor(s.n*0.5))&&phone2===-1)phone2=i;
+  });
+  impHead=false;
+  if(g.length>1){
+    var pv=phoneCol>=0?(g[0][phoneCol]||'').trim():'';
+    var nv=nameCol>=0?(g[0][nameCol]||'').trim():'';
+    if((pv&&!phoneish(pv))||(phoneCol>=0&&!pv&&nv&&alphaish(nv)))impHead=true;
+  }
+  impMap={name:nameCol,phone:phoneCol,phone2:phone2};
+  renderMapping();
+}
+function renderMapping(){
+  var maxc=0;impGrid.forEach(function(r){if(r.length>maxc)maxc=r.length;});
+  var opts=function(sel,allowNone){
+    var h=allowNone?'<option value="-1"'+(sel===-1?' selected':'')+'>— مفيش —</option>':'';
+    for(var c=0;c<maxc;c++){
+      h+='<option value="'+c+'"'+(sel===c?' selected':'')+'>عمود '+(c+1)+'</option>';
+    }
+    return h;
+  };
+  var prev=impGrid.slice(0,4).map(function(r){
+    return '<tr>'+r.map(function(c){return '<td style="border:1px solid var(--line);padding:5px 7px;font-size:12px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c||'—')+'</td>';}).join('')+'</tr>';
+  }).join('');
+  $('impTitle').textContent='حدد الأعمدة';
+  $('impBody').innerHTML=
+    '<div class="note">اتأكد إن الاختيار التلقائي للأعمدة صح، وعدّله لو لازم.</div>'+
+    '<div style="overflow-x:auto;margin-bottom:12px"><table style="border-collapse:collapse;width:100%">'+prev+'</table></div>'+
+    '<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:12px"><input type="checkbox" id="impHeadC"'+(impHead?' checked':'')+'> أول صف عناوين أعمدة (مش اسم ورقم)</label>'+
+    '<div class="field"><label>عمود الاسم</label><select class="inp" id="mapName">'+opts(impMap.name,true)+'</select></div>'+
+    '<div class="field"><label>عمود الرقم</label><select class="inp" id="mapPhone">'+opts(impMap.phone,false)+'</select></div>'+
+    '<div class="field"><label>عمود رقم تاني <span class="hint">(اختياري)</span></label><select class="inp" id="mapPhone2">'+opts(impMap.phone2,true)+'</select></div>'+
+    (impMap.phone===-1?'<div class="warnbox">مش لاقيين عمود أرقام واضح، اختاره بنفسك من القايمة فوق.</div>':'');
+  $('impFoot').hidden=false;
+  $('impFoot').innerHTML='<button class="plain" id="impBack">رجوع</button><button class="save" id="impGo">راجع الأسماء</button>';
+  $('impHeadC').onchange=function(){impHead=this.checked;};
+  $('mapName').onchange=function(){impMap.name=+this.value;};
+  $('mapPhone').onchange=function(){impMap.phone=+this.value;};
+  $('mapPhone2').onchange=function(){impMap.phone2=+this.value;};
+  $('impBack').onclick=renderImpHome;
+  $('impGo').onclick=function(){
+    if(impMap.phone<0){dialog({title:'عمود الرقم',text:'لازم تختار عمود الرقم الأول.',ok:'تمام'});return;}
+    var rows=rowsFromGrid();
+    if(!rows.length){dialog({title:'مفيش بيانات',text:'ملقيناش أسماء أو أرقام في الأعمدة المختارة.',ok:'تمام'});return;}
+    openReview(rows);
+  };
+}
+function rowsFromGrid(){
+  var rows=[];
+  var body=impHead?impGrid.slice(1):impGrid;
+  body.forEach(function(r){
+    var name=impMap.name>=0?String(r[impMap.name]||'').trim():'';
+    var ph1=impMap.phone>=0?String(r[impMap.phone]||'').trim():'';
+    var ph2=impMap.phone2>=0?String(r[impMap.phone2]||'').trim():'';
+    var phones=[];
+    if(ph1)phones.push(ph1);
+    if(ph2&&phoneish(ph2))phones.push(ph2);
+    if(!name&&!phones.length)return;
+    rows.push({name:name,phones:phones,title:''});
+  });
   return rows;
 }
 
 /* ---------- review ---------- */
-var revRows=[];
+var revRows=[], revFlags=[];
 function openReview(rows,ms){
-  revRows=rows.map(function(r){return {name:r.name||'',phones:(r.phones||[]).map(function(p){return p.charAt(0)==='1'&&p.length===10?'0'+p:p;}),title:''};});
+  revRows=rows.map(function(r){
+    var name=r.name||'', latin=r.latin||'';
+    var weak=(r.araConf!=null&&(r.araConf<65||!name.trim())&&(r.latConf||0)>=80&&!!latin);
+    return {name:name,latin:latin,weak:weak,phones:(r.phones||[]).map(function(p){return p.charAt(0)==='1'&&p.length===10?'0'+p:p;}),title:r.title||''};
+  });
   closeSheet($('shUp'));
+  closeSheet($('shImp'));
   renderRev(ms);
   openSheet($('shRev'));
 }
+function computeRevFlags(){
+  var seen={};
+  return revRows.map(function(r,i){
+    var fl=[];
+    var d=onlyDigits((r.phones||[])[0]||'');
+    if(d){
+      if(d.length===10&&d.charAt(0)==='1')fl.push({k:'lz'});
+      else if(d.length<8)fl.push({k:'short'});
+      if(seen[d]!=null)fl.push({k:'dup',other:seen[d]+1});
+      else seen[d]=i;
+      var ex=S.people.some(function(p){return (p.phones||[]).some(function(x){var xd=onlyDigits(x);return xd&&xd===d;});});
+      if(ex)fl.push({k:'exists'});
+    }
+    return fl;
+  });
+}
+function flagHTML(i){
+  var r=revRows[i], h='';
+  var d=onlyDigits((r.phones||[])[0]||'');
+  var fl=revFlags[i]||[], hasLz=false, hasDup=false, hasShort=false, hasExists=false, other=0;
+  fl.forEach(function(f){
+    if(f.k==='lz')hasLz=true;
+    if(f.k==='dup'){hasDup=true;other=f.other;}
+    if(f.k==='short')hasShort=true;
+    if(f.k==='exists')hasExists=true;
+  });
+  if(hasLz)h+='<div class="rwarn"><b>الرقم ممكن يكون ناقصه صفر في الأول</b> (الإكسل بيشيله أحياناً). <button class="mini" data-lz="'+i+'">زوّد الصفر</button></div>';
+  else if(d&&d.length>=8&&!/^01[0125]\d{8}$/.test(d))h+='<div class="rwarn">الرقم شكله مش مظبوط، راجعه قبل الإرسال</div>';
+  if(hasShort)h+='<div class="rwarn" style="color:#b3261e">الرقم قصير أو ناقص، مش هيظهر له زر واتساب لحد ما تظبطه.</div>';
+  if(hasDup)h+='<div class="rwarn" style="color:#b3261e">الرقم ده مكرر (زي صف '+other+') — المكرر مش بيتحفظ.</div>';
+  if(hasExists)h+='<div class="rwarn">الرقم ده موجود في قائمتك الحالية، مش هيتضاف تاني.</div>';
+  return h;
+}
 function renderRev(ms){
+  revFlags=computeRevFlags();
   var named=revRows.filter(function(r){return r.name.trim().length>2;}).length;
-  var h='<div class="note">لقينا <b>'+revRows.length+'</b> رقم'+(named?'، و'+named+' اسم مقروء':'')+'. راجع الأسماء وعدّل أي حاجة غلط قبل الحفظ. اختار أستاذ/أستاذة لكل واحد، ولو مش متأكد سيبه فاضي.'+(ms?' <span style="color:#8a9992">('+Math.round(ms/1000)+' ثانية)</span>':'')+'</div>';
+  var flagged=revFlags.filter(function(f){return f.length>0;}).length;
+  var weakN=revRows.filter(function(r){return r.weak;}).length;
+  var h='<div class="note">لقينا <b>'+revRows.length+'</b> صف. راجع الأسماء وعدّل أي حاجة غلط قبل الحفظ. اختار أستاذ/أستاذة لكل واحد، ولو مش متأكد سيبه فاضي.'+(ms?' <span style="color:#8a9992">('+Math.round(ms/1000)+' ثانية)</span>':'')+'</div>';
+  if(flagged)h+='<div class="warnbox">في <b>'+flagged+'</b> صف عليهم ملاحظات (مكتوبة تحت كل صف). راجعهم قبل الحفظ.</div>';
+  if(weakN)h+='<div class="warnbox">في <b>'+weakN+'</b> اسم عربي القراءة مش متأكدة منهم — الاسم اللاتيني المقروء ظاهر تحت كل واحد منهم.</div>';
   revRows.forEach(function(r,i){
     h+='<div class="rrow" data-i="'+i+'">'+
       '<div class="r1"><div class="idx">'+(i+1)+'</div>'+
         '<input class="inp" data-k="name" data-i="'+i+'" value="'+esc(r.name)+'" placeholder="الاسم">'+
         '<button class="del" data-del="'+i+'">✕</button></div>'+
+      (r.latin?'<div class="rwarn" style="color:#6b7a72">باللاتيني: '+esc(r.latin)+' <button class="mini" data-uselat="'+i+'">استخدمه</button></div>':'')+
+      (r.weak?'<div class="rwarn"><b>الاسم العربي ده القراءة مش متأكدة منه</b>، راجعه من الجدول.</div>':'')+
       '<div class="r2">'+
         '<input class="inp ltr'+(/^01[0125]\d{8}$/.test(onlyDigits(r.phones[0]||''))?'':' odd')+'" data-k="phone" data-i="'+i+'" inputmode="tel" value="'+esc(r.phones[0]||'')+'" placeholder="01xxxxxxxxx">'+
       '</div>'+
@@ -775,10 +1186,25 @@ function renderRev(ms){
         '<button data-t="m" class="'+(r.title==='m'?'on':'')+'">أستاذ</button>'+
         '<button data-t="f" class="'+(r.title==='f'?'on':'')+'">أستاذة</button>'+
       '</div></div>'+
-      (/^01[0125]\d{8}$/.test(onlyDigits(r.phones[0]||''))||!onlyDigits(r.phones[0]||'')?'':'<div class="rwarn">الرقم شكله مش مظبوط، راجعه قبل الإرسال</div>')+
+      flagHTML(i)+
     '</div>';
   });
   $('revBody').innerHTML=h;
+  $('revBody').querySelectorAll('[data-lz]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var i=+b.dataset.lz;
+      var d=onlyDigits(revRows[i].phones[0]||'');
+      if(d&&d.charAt(0)!=='0')revRows[i].phones[0]='0'+d;
+      renderRev();
+    });
+  });
+  $('revBody').querySelectorAll('[data-uselat]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var i=+b.dataset.uselat;
+      revRows[i].name=revRows[i].latin;
+      renderRev();
+    });
+  });
   $('revBody').querySelectorAll('input[data-k]').forEach(function(el){
     el.addEventListener('input',function(){
       var i=+el.dataset.i;
@@ -802,17 +1228,24 @@ function saveReview(){
     return {name:(r.name||'').trim(),phones:(r.phones||[]).filter(function(p){return onlyDigits(p).length>=8;}),title:r.title||''};
   }).filter(function(r){return r.phones.length||r.name;});
   if(!clean.length){dialog({title:'مفيش بيانات',text:'مفيش صفوف فيها اسم أو رقم صحيح.',ok:'تمام'});return;}
+  var skipped=0, seenK={};
+  clean=clean.filter(function(r){
+    var key=r.phones.map(onlyDigits).join(',');
+    if(!key)return true;
+    if(seenK[key]){skipped++;return false;}
+    seenK[key]=true;return true;
+  });
   var add=function(){
     var added=0;
     clean.forEach(function(r){
       var key=r.phones.map(onlyDigits).join(',');
       if(key){var dup=S.people.some(function(p){return p.phones.map(onlyDigits).join(',')===key;});
-      if(dup)return;}
+      if(dup){skipped++;return;}}
       S.people.push({id:uid(),name:r.name,phones:r.phones,title:r.title});
       added++;
     });
     save();closeSheet($('shRev'));render();
-    toast('اتضاف '+added+' شخص');
+    toast('اتضاف '+added+' شخص'+(skipped?' · اتخطى '+skipped+' مكرر':''));
   };
   var replace=function(){
     S.people=clean.map(function(r){return {id:uid(),name:r.name,phones:r.phones,title:r.title};});
@@ -923,7 +1356,8 @@ document.addEventListener('click',function(e){
   var b=t.closest&&t.closest('[data-act]');
   if(b){
     var a=b.dataset.act;
-    if(a==='upload'){renderUp();openSheet($('shUp'));}
+    if(a==='upload'){closeAllSheets();renderUp();openSheet($('shUp'));}
+    if(a==='import'){closeAllSheets();openImport();}
     if(a==='addperson'){closeAllSheets();openPerson(null);}
     if(a==='data'){renderData();openSheet($('shData'));}
     return;
@@ -945,7 +1379,7 @@ $('seg').addEventListener('click',function(e){
   view=b.dataset.v;render();window.scrollTo(0,0);
 });
 $('q').addEventListener('input',function(){qs=this.value;render();});
-$('btnUpload').onclick=function(){renderUp();openSheet($('shUp'));};
+$('btnUpload').onclick=function(){openImport();};
 $('btnData').onclick=function(){renderData();openSheet($('shData'));};
 $('dataDone').onclick=function(){closeSheet($('shData'));render();};
 $('revAdd').onclick=function(){revRows.push({name:'',phones:[''],title:''});renderRev();};
@@ -958,7 +1392,22 @@ $('pDel').onclick=function(){
     delete S.done[curP.id];save();closeSheet($('shPerson'));render();
   }});
 };
-$('btnMenu').onclick=function(){$('menu').classList.add('on');};
+$('btnMenu').onclick=function(){
+  $('mKeep').textContent='💾 حفظ قائمة الأسماء على الجهاز: '+(S.keepList?'نعم':'لا');
+  $('menu').classList.add('on');
+};
+$('mKeep').onclick=function(){
+  S.keepList=!S.keepList;save();
+  $('menu').classList.remove('on');
+  toast(S.keepList?'القائمة هتتحفظ على الجهاز ده':'الحفظ اتقفل، والأسماء المحفوظة اتمسحت من ذاكرة الجهاز');
+};
+$('mClearList').onclick=function(){
+  $('menu').classList.remove('on');
+  if(!S.people.length){toast('القائمة فاضية أصلاً');return;}
+  dialog({title:'مسح قائمة الأسماء',text:'هتمسح '+S.people.length+' شخص وعلاماتهم. بيانات الرسالة والقوالب مش هتتمسح.',ok:'امسح القائمة',danger:true,onOk:function(){
+    S.people=[];S.done={};save();render();toast('اتمسحت القائمة');
+  }});
+};
 $('mExport').onclick=function(){
   $('menu').classList.remove('on');
   var blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
@@ -988,7 +1437,7 @@ $('mImport').onclick=function(){
 };
 $('mHelp').onclick=function(){
   $('menu').classList.remove('on');
-  dialog({title:'إزاي بتشتغل',text:'١. اكتب بيانات الرسالة (المكان، الطابق، اسم الامتحان، التاريخ، لينك الجروب).\n٢. ارفع صورة جدول فيه الأسماء والأرقام. القراءة بتحصل على جهازك.\n٣. راجع الأسماء والأرقام وعدّل، واختار أستاذ/أستاذة.\n٤. لكل شخص زر واتساب بيفتح الرسالة جاهزة، وتقدر تعلمه "تم".\n\nتقدر تعمل أكتر من قالب رسالة (امتحان، اجتماع…) وتعدّل النص براحتك.',ok:'تمام'});
+  dialog({title:'إزاي بتشتغل',text:'١. اكتب بيانات الرسالة (المكان، الطابق، اسم الامتحان، التاريخ، لينك الجروب).\n٢. أضف الأسماء والأرقام: الصقهم من الإكسل أو ارفع ملف Excel/CSV (الطريقة الأدق)، أو اسحب الملف وارميه في الشاشة. تقدر كمان ترفع صورة للجدول بس القراءة منها أقل دقة. كل ده بيحصل على جهازك.\n٣. راجع الأسماء والأرقام وعدّل، واختار أستاذ/أستاذة. الأرقام المكررة أو الناقصة بتتعلم لوحدها.\n٤. لكل شخص زر واتساب بيفتح الرسالة جاهزة، وتقدر تعلمه "تم".\n\nتقدر تعمل أكتر من قالب رسالة (امتحان، اجتماع…) وتعدّل النص براحتك. قائمة الأسماء مش بتتحفظ على الجهاز إلا لو فعّلت الحفظ من القايمة.',ok:'تمام'});
 };
 $('mReset').onclick=function(){
   $('menu').classList.remove('on');
